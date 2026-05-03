@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minha Coleção — Mapa Olfativo</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #080808; --bg-card: #111010; --bg-card-hover: #181717;
+  --gold: #c9a96e; --gold-dim: rgba(201,169,110,0.13); --gold-line: rgba(201,169,110,0.3);
+  --mint: #5dcaa5; --purple: #a89af5;
+  --text: #f0ede8; --muted: #888880; --faint: rgba(240,237,232,0.05);
+  --border: rgba(240,237,232,0.08); --border-hover: rgba(201,169,110,0.35);
+  --radius: 14px; --radius-sm: 8px; --tr: 0.22s cubic-bezier(.4,0,.2,1);
+}
+body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; min-height:100vh; overflow-x:hidden; }
+.site-header { padding:36px 48px 0; display:flex; align-items:flex-end; justify-content:space-between; border-bottom:.5px solid var(--border); position:relative; }
+.site-header::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); opacity:.35; }
+.brand { padding-bottom:24px; }
+.brand-eyebrow { font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--gold); }
+.brand-title { font-family:'Cormorant Garamond',serif; font-size:32px; font-weight:300; line-height:1; margin-top:4px; }
+.brand-title span { font-style:italic; color:var(--gold); }
+.brand-sub { font-size:12px; color:var(--muted); margin-top:3px; }
+.tabs { display:flex; }
+.tab { padding:14px 28px; font-size:13px; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; transition:var(--tr); white-space:nowrap; user-select:none; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+.main { padding:32px 48px 64px; }
+.page { display:none; animation:fadeIn .3s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.section-eyebrow { font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+.section-title { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:300; margin-bottom:6px; }
+.section-sub { font-size:13px; color:var(--muted); margin-bottom:28px; }
+.filters-row { display:flex; gap:24px; margin-bottom:28px; flex-wrap:wrap; }
+.filter-group { display:flex; flex-direction:column; gap:8px; }
+.filter-label { font-size:10px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+.chips { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { padding:5px 14px; border-radius:100px; border:.5px solid var(--border); font-size:12px; color:var(--muted); cursor:pointer; transition:var(--tr); user-select:none; }
+.chip:hover { border-color:var(--gold-line); color:var(--text); }
+.chip.active { background:var(--gold-dim); border-color:var(--gold-line); color:var(--gold); }
+.cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+.pcard { background:var(--bg-card); border:.5px solid var(--border); border-radius:var(--radius); padding:20px; transition:var(--tr); position:relative; overflow:hidden; cursor:pointer; }
+.pcard::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; opacity:0; transition:var(--tr); }
+.pcard:hover { border-color:var(--border-hover); background:var(--bg-card-hover); transform:translateY(-3px); box-shadow:0 12px 32px rgba(0,0,0,.4); }
+.pcard:hover::before { opacity:1; }
+.pcard.hidden { display:none; }
+.pcard-tap-hint { position:absolute; bottom:14px; right:14px; font-size:10px; color:var(--muted); opacity:0; transition:var(--tr); letter-spacing:.08em; }
+.pcard:hover .pcard-tap-hint { opacity:1; }
+.col-gold::before { background:linear-gradient(90deg,var(--gold),transparent); }
+.col-mint::before { background:linear-gradient(90deg,var(--mint),transparent); }
+.col-purple::before { background:linear-gradient(90deg,var(--purple),transparent); }
+.col-blue::before { background:linear-gradient(90deg,#5ba5f5,transparent); }
+.col-aqua::before { background:linear-gradient(90deg,#5dd4e8,transparent); }
+.col-green::before { background:linear-gradient(90deg,#7ed45c,transparent); }
+.col-rose::before { background:linear-gradient(90deg,#f08080,transparent); }
+.pcard-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+.pcard-brand { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+.pcard-year { font-size:10px; color:var(--muted); }
+.pcard-name { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:400; line-height:1.2; margin-bottom:2px; }
+.pcard-family { font-size:11px; color:var(--muted); margin-bottom:14px; }
+.pcard-badge { display:inline-block; font-size:9px; letter-spacing:.1em; text-transform:uppercase; padding:3px 8px; border-radius:4px; margin-bottom:10px; }
+.badge-ending { background:rgba(255,100,80,.1); color:#ff8070; border:.5px solid rgba(255,100,80,.2); }
+.pyramid-label { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.pyramid-tier { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
+.note-tag { font-size:11px; padding:3px 9px; border-radius:5px; background:var(--faint); border:.5px solid var(--border); color:var(--muted); }
+.note-tag.top-note { color:rgba(240,237,232,.75); border-color:rgba(255,255,255,.12); }
+.note-tag.base-note { color:rgba(240,237,232,.4); }
+.divider { border:none; border-top:.5px solid var(--border); margin:14px 0; }
+.bars { display:flex; flex-direction:column; gap:7px; margin-bottom:14px; }
+.bar-row { display:flex; align-items:center; gap:10px; }
+.bar-lbl { font-size:11px; color:var(--muted); width:60px; flex-shrink:0; }
+.bar-track { flex:1; height:4px; background:rgba(255,255,255,.06); border-radius:2px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:2px; }
+.col-gold .bar-fill { background:var(--gold); }
+.col-mint .bar-fill { background:var(--mint); }
+.col-purple .bar-fill { background:var(--purple); }
+.col-blue .bar-fill { background:#5ba5f5; }
+.col-aqua .bar-fill { background:#5dd4e8; }
+.col-green .bar-fill { background:#7ed45c; }
+.col-rose .bar-fill { background:#f08080; }
+.tags-row { display:flex; gap:5px; flex-wrap:wrap; }
+.occ-tag { font-size:10px; padding:3px 9px; border-radius:100px; background:var(--faint); border:.5px solid var(--border); color:var(--muted); }
+/* MAP */
+.map-container { display:grid; grid-template-columns:1fr 300px; gap:24px; }
+.map-scatter { background:var(--bg-card); border:.5px solid var(--border); border-radius:var(--radius); padding:32px; position:relative; aspect-ratio:1; }
+.map-axis-h { position:absolute; top:50%; left:32px; right:32px; height:.5px; background:var(--border); transform:translateY(-50%); }
+.map-axis-v { position:absolute; left:50%; top:32px; bottom:32px; width:.5px; background:var(--border); transform:translateX(-50%); }
+.map-label { position:absolute; font-size:10px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+.map-lbl-top { top:12px; left:50%; transform:translateX(-50%); }
+.map-lbl-bottom { bottom:12px; left:50%; transform:translateX(-50%); }
+.map-lbl-left { left:8px; top:50%; transform:translateY(-50%) rotate(-90deg); }
+.map-lbl-right { right:8px; top:50%; transform:translateY(-50%) rotate(90deg); }
+.map-dot-wrap { position:absolute; transform:translate(-50%,-50%); cursor:default; }
+.map-dot { width:12px; height:12px; border-radius:50%; border:2px solid rgba(0,0,0,.5); transition:var(--tr); }
+.map-dot-wrap:hover .map-dot { transform:scale(1.6); }
+.map-dot-label { position:absolute; white-space:nowrap; font-size:10px; color:var(--muted); top:16px; left:50%; transform:translateX(-50%); transition:var(--tr); }
+.map-dot-wrap:hover .map-dot-label { color:var(--text); }
+.map-legend { background:var(--bg-card); border:.5px solid var(--border); border-radius:var(--radius); padding:20px; }
+.legend-title { font-family:'Cormorant Garamond',serif; font-size:18px; font-weight:300; margin-bottom:16px; }
+.legend-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:.5px solid var(--border); }
+.legend-item:last-child { border-bottom:none; }
+.legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.legend-name { font-size:13px; }
+.legend-fam { font-size:11px; color:var(--muted); }
+.legend-coords { font-size:10px; color:var(--muted); margin-left:auto; text-align:right; }
+/* LAYERING */
+.layer-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:16px; }
+.lcard { background:var(--bg-card); border:.5px solid var(--border); border-radius:var(--radius); padding:22px; transition:var(--tr); }
+.lcard:hover { border-color:var(--border-hover); background:var(--bg-card-hover); }
+.lcard.featured { border-color:rgba(201,169,110,0.3); }
+.lcard-eyebrow { font-size:10px; letter-spacing:.15em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+.lcard-name { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:300; margin-bottom:4px; }
+.lcard-vibe { font-size:12px; color:var(--muted); font-style:italic; margin-bottom:16px; }
+.formula { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; padding:12px; background:var(--faint); border-radius:var(--radius-sm); }
+.formula-frag { display:flex; flex-direction:column; gap:3px; }
+.formula-frag-name { font-size:13px; font-weight:500; }
+.formula-frag-role { font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.formula-plus { font-size:18px; color:var(--muted); }
+.formula-arrow { font-size:18px; color:var(--gold); margin:0 4px; }
+.formula-result { font-size:12px; color:var(--gold); font-style:italic; }
+.lcard-details { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+.ldet { background:var(--faint); border-radius:var(--radius-sm); padding:8px 10px; }
+.ldet-lbl { font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+.ldet-val { font-size:12px; line-height:1.3; }
+.synergy-box { padding:12px; background:var(--faint); border-left:2px solid rgba(201,169,110,0.3); border-radius:0 var(--radius-sm) var(--radius-sm) 0; margin-bottom:14px; font-size:12px; color:var(--muted); line-height:1.65; }
+.steps { display:flex; flex-direction:column; gap:8px; }
+.step-row { display:flex; gap:10px; align-items:flex-start; }
+.step-num { width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:500; flex-shrink:0; }
+.step-1 { background:rgba(201,169,110,.2); color:var(--gold); }
+.step-2 { background:rgba(93,202,165,.15); color:var(--mint); }
+.step-text { font-size:12px; color:var(--muted); line-height:1.5; padding-top:2px; }
+.rating-badge { font-size:11px; font-weight:500; color:var(--gold); background:var(--gold-dim); border:.5px solid rgba(201,169,110,0.3); border-radius:100px; padding:3px 10px; flex-shrink:0; }
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px; opacity:0; pointer-events:none; transition:opacity .25s ease; backdrop-filter:blur(6px); }
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal { background:#0d0d0d; border:.5px solid var(--border); border-radius:18px; width:100%; max-width:860px; max-height:90vh; overflow-y:auto; position:relative; transform:translateY(16px) scale(.98); transition:transform .28s cubic-bezier(.4,0,.2,1); scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.08) transparent; }
+.modal-overlay.open .modal { transform:translateY(0) scale(1); }
+.modal-hero { padding:32px 32px 24px; border-bottom:.5px solid var(--border); position:relative; }
+.modal-accent-line { position:absolute; top:0; left:0; right:0; height:3px; border-radius:18px 18px 0 0; }
+.modal-close { position:absolute; top:20px; right:20px; width:32px; height:32px; border-radius:50%; background:var(--faint); border:.5px solid var(--border); color:var(--muted); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:var(--tr); }
+.modal-close:hover { background:rgba(255,255,255,.1); color:var(--text); }
+.modal-brand-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.modal-brand { font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+.modal-year-badge { font-size:10px; padding:2px 8px; border-radius:100px; background:var(--faint); border:.5px solid var(--border); color:var(--muted); }
+.modal-name { font-family:'Cormorant Garamond',serif; font-size:36px; font-weight:300; line-height:1; margin-bottom:4px; }
+.modal-family { font-size:13px; color:var(--muted); margin-bottom:16px; }
+.modal-stats { display:flex; gap:20px; flex-wrap:wrap; }
+.mstat { display:flex; flex-direction:column; gap:4px; }
+.mstat-lbl { font-size:9px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+.mstat-val { font-size:13px; font-weight:500; }
+.modal-body { padding:28px 32px; }
+.modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px; }
+.modal-section { margin-bottom:22px; }
+.msec-title { font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); margin-bottom:10px; padding-bottom:6px; border-bottom:.5px solid var(--border); }
+.msec-text { font-size:13px; color:var(--muted); line-height:1.75; }
+.msec-text strong { color:var(--text); font-weight:500; }
+.mpyramid { display:flex; flex-direction:column; gap:8px; }
+.mpyr-row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.mpyr-lbl { font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); width:52px; flex-shrink:0; }
+.mpyr-note { font-size:11px; padding:3px 9px; border-radius:5px; background:var(--faint); border:.5px solid var(--border); color:var(--muted); }
+.modal-bars { display:flex; flex-direction:column; gap:9px; }
+.mbar-row { display:flex; align-items:center; gap:10px; }
+.mbar-lbl { font-size:12px; color:var(--muted); width:72px; flex-shrink:0; }
+.mbar-track { flex:1; height:5px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; }
+.mbar-fill { height:100%; border-radius:3px; }
+.mbar-val { font-size:11px; color:var(--muted); width:36px; text-align:right; flex-shrink:0; }
+.tip-list { display:flex; flex-direction:column; gap:8px; }
+.tip-item { display:flex; gap:10px; align-items:flex-start; }
+.tip-icon { width:22px; height:22px; border-radius:5px; background:var(--gold-dim); border:.5px solid rgba(201,169,110,0.3); display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+.tip-text { font-size:12px; color:var(--muted); line-height:1.55; padding-top:3px; }
+.modal-blends { display:flex; flex-direction:column; gap:10px; }
+.mblend { background:var(--faint); border:.5px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; }
+.mblend-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:5px; }
+.mblend-name { font-size:13px; font-weight:500; }
+.mblend-rating { font-size:10px; color:var(--gold); background:var(--gold-dim); border:.5px solid rgba(201,169,110,0.3); border-radius:100px; padding:2px 8px; }
+.mblend-formula { font-size:12px; color:var(--gold); margin-bottom:4px; }
+.mblend-desc { font-size:11px; color:var(--muted); line-height:1.55; }
+.occ-grid { display:flex; flex-wrap:wrap; gap:6px; }
+.occ-pill { font-size:11px; padding:5px 12px; border-radius:100px; background:var(--faint); border:.5px solid var(--border); color:var(--muted); }
+.modal::-webkit-scrollbar { width:4px; }
+.modal::-webkit-scrollbar-thumb { background:rgba(255,255,255,.08); border-radius:2px; }
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,.08); border-radius:2px; }
+@media(max-width:900px){
+  .site-header{padding:24px 24px 0;flex-direction:column;align-items:flex-start;}
+  .main{padding:24px 24px 48px;}
+  .map-container,.modal-grid{grid-template-columns:1fr;}
+  .layer-grid{grid-template-columns:1fr;}
+  .modal{max-height:95vh;border-radius:14px;}
+  .modal-name{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <span class="brand-eyebrow">Coleção pessoal · 8 fragrâncias</span>
+    <h1 class="brand-title">Mapa <span>Olfativo</span></h1>
+    <p class="brand-sub">Clique em qualquer card para abrir o review completo</p>
+  </div>
+  <nav class="tabs">
+    <div class="tab active" onclick="goTab('colecao')">Coleção</div>
+    <div class="tab" onclick="goTab('mapa')">Mapa Olfativo</div>
+    <div class="tab" onclick="goTab('layering')">Layering</div>
+  </nav>
+</header>
+
+<main class="main">
+
+<section class="page active" id="tab-colecao">
+  <div class="section-eyebrow">Sua coleção</div>
+  <h2 class="section-title">8 Fragrâncias</h2>
+  <p class="section-sub">Filtre por ocasião ou clima · clique em qualquer card para o review completo.</p>
+  <div class="filters-row">
+    <div class="filter-group">
+      <span class="filter-label">Ocasião</span>
+      <div class="chips">
+        <span class="chip active" data-filter="occ" data-val="all">Todas</span>
+        <span class="chip" data-filter="occ" data-val="dia">Dia</span>
+        <span class="chip" data-filter="occ" data-val="noite">Noite</span>
+        <span class="chip" data-filter="occ" data-val="trabalho">Trabalho</span>
+        <span class="chip" data-filter="occ" data-val="conquista">Conquista</span>
+        <span class="chip" data-filter="occ" data-val="esportes">Esportes</span>
+        <span class="chip" data-filter="occ" data-val="social">Social</span>
+        <span class="chip" data-filter="occ" data-val="romantico">Romântico</span>
+      </div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Clima</span>
+      <div class="chips">
+        <span class="chip active" data-filter="cli" data-val="all">Todos</span>
+        <span class="chip" data-filter="cli" data-val="quente">Quente</span>
+        <span class="chip" data-filter="cli" data-val="ameno">Ameno</span>
+        <span class="chip" data-filter="cli" data-val="frio">Frio</span>
+      </div>
+    </div>
+  </div>
+  <div class="cards-grid" id="cards-grid"></div>
+</section>
+
+<section class="page" id="tab-mapa">
+  <div class="section-eyebrow">Mapa olfativo</div>
+  <h2 class="section-title">Posicionamento da Coleção</h2>
+  <p class="section-sub">Eixo horizontal: frescor vs. calor · Eixo vertical: leveza vs. intensidade.</p>
+  <div class="map-container">
+    <div class="map-scatter" id="map-scatter">
+      <div class="map-axis-h"></div><div class="map-axis-v"></div>
+      <span class="map-label map-lbl-top">Intenso</span>
+      <span class="map-label map-lbl-bottom">Leve</span>
+      <span class="map-label map-lbl-left">Fresco</span>
+      <span class="map-label map-lbl-right">Quente</span>
+    </div>
+    <div class="map-legend"><h3 class="legend-title">Legenda</h3><div id="legend-items"></div></div>
+  </div>
+</section>
+
+<section class="page" id="tab-layering">
+  <div class="section-eyebrow">Arte do layering</div>
+  <h2 class="section-title">5 Blends da Coleção</h2>
+  <p class="section-sub">Aplique sempre o mais denso primeiro. Aguarde 30–45 seg antes de sobrepor o segundo.</p>
+  <div class="layer-grid" id="layer-grid"></div>
+</section>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-hero" id="modal-hero">
+      <div class="modal-accent-line" id="modal-accent-line"></div>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+      <div class="modal-brand-row">
+        <span class="modal-brand" id="m-brand"></span>
+        <span class="modal-year-badge" id="m-year"></span>
+      </div>
+      <div class="modal-name" id="m-name"></div>
+      <div class="modal-family" id="m-family"></div>
+      <div class="modal-stats" id="m-stats"></div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const perfumes = [
+  {
+    id:'turim', name:'Turim', brand:'In The Box', year:2026,
+    family:'Aromático', inspiration:'Xerjoff Torino 21',
+    color:'#7ed45c', col:'col-green',
+    occ:'dia trabalho esportes casual', cli:'quente ameno',
+    longevity:'4–6h pele · 8h+ roupa', sillage:'Moderada',
+    concentration:'Deo Parfum',
+    ratings:{frescor:95,dulcor:10,projecao:55,fixacao:50},
+    notes:{ top:['Hortelã','Limão','Manjericão','Tomilho'], heart:['Groselha','Lavanda','Alecrim','Jasmim'], base:['Musk','Verbena'] },
+    tags:['Dia','Trabalho','Esportes','Calor'],
+    review:'<strong>Turim</strong> é a fragrância mais refrescante da coleção. Abre com hortelã e limão extremamente naturais — quase como arrancar ervas frescas de um jardim mediterrâneo. Manjericão e tomilho adicionam profundidade herbal e verde que separa esse perfume de qualquer "fresquinho" genérico.\n\nNo coração, lavanda e alecrim reforçam o caráter aromático elegante. Groselha preta introduz suavidade frutada sem adoçar. Base minimalista de musk e verbena ancora sem pesar.\n\n<strong>Inspirado no Xerjoff Torino 21</strong> (R$1.500+), entrega a mesma vibe herbal-mediterrânea com excelente custo-benefício. Ideal para o calor do Rio: funciona em qualquer horário do dia sem cansar o olfato.',
+    howToWear:'Aplique 3–4 jatos nos pulsos, pescoço e interior dos cotovelos. Em dias muito quentes, prefira borrifar na roupa — dura muito mais. Reaplique após 4h se necessário. Não combina com frio ou ocasiões noturnas formais.',
+    tips:[
+      {icon:'☀️',text:'Perfeito para o calor carioca — o frescor herbal aguenta o verão melhor que qualquer outro da coleção.'},
+      {icon:'🏋️',text:'Excelente para academia e esportes — leve o suficiente para não incomodar, mas presente.'},
+      {icon:'💧',text:'Hidrate a pele antes de aplicar — pele hidratada retém perfumes frescos por muito mais tempo.'},
+      {icon:'👔',text:'Funciona muito bem no trabalho: elegante, limpo e discreto sem ser fraco.'}
+    ],
+    blends:[
+      {name:'Aromatic Green Fusion',partner:'Envoy',role:'topo',rating:'8.5',desc:'Cardamomo + tomilho = especiaria fresca única. Manga + frescor herbal = contraste tropical sofisticado. Resultado de nicho de dia.'},
+      {name:'Green Nobile',partner:'Essenza Nobile',role:'topo',rating:'7.5',desc:'Turim abre o Essenza com frescor herbal antes do cítrico amadeirado assumir. Combo versátil para uso diurno.'}
+    ]
+  },
+  {
+    id:'essenza', name:'Essenza Nobile', brand:'In The Box', year:2024,
+    family:'Cítrico Aromático', inspiration:'Sospiro Vibrato',
+    color:'#5dcaa5', col:'col-mint',
+    occ:'dia noite trabalho social', cli:'quente ameno',
+    longevity:'6–8h pele · 10h+ roupa', sillage:'Moderada a Marcante',
+    concentration:'Deo Parfum',
+    ratings:{frescor:65,dulcor:35,projecao:65,fixacao:70},
+    notes:{ top:['Groselha Preta','Bergamota','Mandarina','Gengibre','Alecrim'], heart:['Magnólia','Rosa Damasco','Madeira Loira'], base:['Vetiver','Patchouli','Sândalo Indiano','Musk','Âmbar Cristal','Tonka'] },
+    tags:['Trabalho','Social','Versátil','Dia/Noite'],
+    review:'<strong>Essenza Nobile</strong> é a fragrância mais versátil e sofisticada da coleção — o verdadeiro "herdeiro" do Bvlgari Man Extreme, com muito mais complexidade. Abre com uma saída cítrica gasosa: bergamota + groselha preta + mandarina criam uma entrada vibrante e elegante. Gengibre e alecrim adicionam camadas aromáticas que elevam o perfume acima de qualquer cítrico comum.\n\nNo coração, magnólia e rosa damasco adicionam maciez floral — nunca feminino, sempre refinado. A base é onde brilha: sândalo indiano cremoso, vetiver terroso, patchouli suave e tonka com dulçor amadeirado. Evolui progressivamente e não some como os cítricos rasos.\n\n<strong>Inspirado no Sospiro Vibrato</strong> (R$1.200+). Fixação moderada a marcante — boa projeção nas primeiras horas, depois elegante skin scent.',
+    howToWear:'2–3 jatos no peito e pescoço. Excelente em roupas — dura muito mais. Funciona do trabalho ao encontro noturno sem reaplicar. Em dias muito quentes, reduza para 2 jatos — a bergamota amplifica com o calor.',
+    tips:[
+      {icon:'🌆',text:'O mais versátil da coleção: trabalho de manhã, jantar sofisticado à noite — sem trocar.'},
+      {icon:'🍋',text:'A abertura cítrica com groselha é especialmente marcante nos primeiros 30 min — aproveite.'},
+      {icon:'❄️',text:'Em ambientes com ar-condicionado, aplique um jato extra — o frio inibe a volatilização.'},
+      {icon:'✨',text:'Sofisticação discreta que recebe elogios tardios — as pessoas perguntam o que é horas depois.'}
+    ],
+    blends:[
+      {name:'Dark & Stormy',partner:'212 VIP Black',role:'base',rating:'9.5',desc:'Gengibre + rum = acorde "dark & stormy" olfativo. Sândalo costura com o couro do 212. Oriental cítrico de luxo — o melhor blend da coleção.'},
+      {name:'Aromatic Green Fusion',partner:'Envoy',role:'base',rating:'8.5',desc:'Bergamota + manga + cardamomo = nicho premium de dia. Cítrico-frutado amadeirado que impressiona.'},
+      {name:'Citrus Noir',partner:'The Real Commander',role:'base',rating:'8.5',desc:'Bergamota + toffee + tonka = Earl Grey caramelizado. Vetiver impede que fique doce demais.'}
+    ]
+  },
+  {
+    id:'commander', name:'The Real Commander', brand:'In The Box', year:2026,
+    family:'Âmbar Fougère', inspiration:'Armani Stronger With You Intensely',
+    color:'#a89af5', col:'col-purple',
+    occ:'noite conquista social romantico', cli:'frio ameno',
+    longevity:'7h+ pele · 12h+ roupa', sillage:'Moderada a Marcante',
+    concentration:'Deo Parfum',
+    ratings:{frescor:20,dulcor:82,projecao:75,fixacao:80},
+    notes:{ top:['Zimbro','Pimenta Rosa','Violeta'], heart:['Toffee','Canela','Lavanda','Sálvia'], base:['Baunilha','Fava Tonka','Âmbar','Camurça'] },
+    tags:['Noite','Conquista','Romântico','Frio'],
+    review:'<strong>The Real Commander</strong> é o fougère doce-jovem da coleção — com DNA completamente diferente dos outros noturnos. Abre com sutil frescor de zimbro e pimenta rosa, logo superado pela presença aquecida de canela e toffee. Lavanda e sálvia equilibram o dulçor, evitando enjoo.\n\nA base é onde o perfume vive: baunilha, fava tonka, âmbar e camurça criam textura cremosa, quente e sedutora. Segundo usuários do Fragrantica: "projeção dura ~1h30, mas fixação passa das 7h facilmente" — um skin scent irresistível que fica colado à pele.\n\n<strong>Inspirado no Armani Stronger With You Intensely</strong>. <strong>⚠️ ATENÇÃO: evite completamente no calor</strong> — feito para o frio. Em ambientes climatizados no verão carioca funciona, mas ao ar livre em dia quente fica pesado e enjoativo.',
+    howToWear:'1–2 jatos apenas — é concentrado. Aplique no peito e atrás das orelhas. NUNCA no calor. Reserve para noites frescas, ar-condicionado ou o inverno carioca (junho–agosto). Na roupa dura mais de 12h.',
+    tips:[
+      {icon:'❄️',text:'APENAS para frio ou ambientes climatizados. No calor carioca ao ar livre, é péssimo.'},
+      {icon:'💫',text:'Excelente compliment-getter em encontros — toffee + baunilha tem efeito magnético comprovado.'},
+      {icon:'1️⃣',text:'1 jato é suficiente na maioria dos casos. 2 jatos máximo. Não reaplicar.'},
+      {icon:'🌙',text:'Ocasião ideal: jantar, bar, cinema ou qualquer saída noturna em noite amena ou fria.'}
+    ],
+    blends:[
+      {name:'Spiced Mango Commander',partner:'Envoy',role:'base',rating:'9.0',desc:'Cardamomo + canela = especiaria dupla amplificada. Manga + toffee + baunilha = gourmand frutado irresistível. Blend de conquista noturna.'},
+      {name:'Citrus Noir',partner:'Essenza Nobile',role:'topo',rating:'8.5',desc:'Bergamota + toffee = Earl Grey caramelizado. Vetiver ancora sem deixar enjoar. Transição perfeita dia/noite.'},
+      {name:'Velvet Destruction',partner:'212 VIP Black',role:'topo',rating:'8.0',desc:'Rum + toffee + baunilha + couro = dark gourmand explosivo. APENAS 1 jato de cada. APENAS no frio.'}
+    ]
+  },
+  {
+    id:'vipblack', name:'212 VIP Black', brand:'Carolina Herrera', year:2017,
+    family:'Aromático Fougère', inspiration:'Original — Carlos Benaïm & Anne Flipo',
+    color:'#c9a96e', col:'col-gold',
+    occ:'noite conquista social', cli:'frio ameno',
+    longevity:'5–8h pele (varia por lote) · excelente em roupas', sillage:'Moderada',
+    concentration:'Eau de Parfum',
+    ratings:{frescor:10,dulcor:76,projecao:75,fixacao:85},
+    notes:{ top:['Absinto','Anis','Funcho'], heart:['Lavanda','Couro','Âmbar'], base:['Baunilha','Musk','Tabaco'] },
+    tags:['Noite','Conquista','Social','Inverno'],
+    review:'<strong>212 VIP Black</strong> é um clássico polarizante. Abre com absinto, anis e funcho — uma combinação única que evoca "verde escuro com profundidade herbal". Após a abertura intensa evolui para lavanda com couro — mais suave, elegante. A base de baunilha, tabaco e musk é seu DNA: doce, escuro, marcante.\n\nA <strong>performance é variável por lote</strong>: lotes pós-2021 tendem a ter longevidade menor (3–5h na pele), enquanto lotes mais antigos são mais intensos. Em roupas, a fixação é excelente em qualquer lote. Criado por Carlos Benaïm e Anne Flipo — descrito como "versão mais refinada do Armani Code com absinto único".\n\nClubing, jantar noturno, encontro — o 212 VIP Black nunca erra o contexto. Mas entenda que não é uma besta de projeção — é um perfume de aproximação, de skin scent sedutor.',
+    howToWear:'6–8 jatos para performance adequada em lotes novos. Prefira roupas — fixação muito superior. Ideal para ambientes com vento frio. Evite calor intenso — absinto + âmbar ficam pesados.',
+    tips:[
+      {icon:'🎭',text:'Perfil clubbing/social noturno. Não é perfume de trabalho — reserve para a noite.'},
+      {icon:'👕',text:'Borrifar na camisa ou casaco melhora drasticamente a longevidade em lotes novos.'},
+      {icon:'⚡',text:'Performance varia muito por lote. Se o seu dura pouco, use 8–10 jatos — ele aguenta.'},
+      {icon:'🍸',text:'O absinto na abertura é único na coleção — nenhum outro tem isso. Aprecie os primeiros 20 min.'}
+    ],
+    blends:[
+      {name:'Dark & Stormy',partner:'Essenza Nobile',role:'topo',rating:'9.5',desc:'O melhor uso do 212: com Essenza na base, a abertura pesada fica suave e sofisticada. Oriental cítrico de luxo — o blend favorito da coleção.'},
+      {name:'Velvet Destruction',partner:'The Real Commander',role:'base',rating:'8.0',desc:'Rum + toffee + couro + baunilha. Extremamente denso. 1 jato de cada APENAS no frio. Use com responsabilidade.'}
+    ]
+  },
+  {
+    id:'invictus', name:'Invictus Victory Elixir', brand:'Rabanne', year:2023,
+    family:'Oriental Amadeirado', inspiration:'Original — D.M. Bertier, Anne Flipo, N. Beaulieu',
+    color:'#f08080', col:'col-rose',
+    occ:'noite social conquista', cli:'frio ameno',
+    longevity:'8–10h pele · 24h+ roupa', sillage:'Alta — Beast Mode',
+    concentration:'Eau de Parfum',
+    ratings:{frescor:8,dulcor:85,projecao:92,fixacao:92},
+    notes:{ top:['Cardamomo','Pimenta Negra','Bergamota','Lavanda'], heart:['Incenso','Patchouli'], base:['Baunilha','Âmbar','Fava Tonka'] },
+    tags:['Noite','Poder','Impacto','Frio'],
+    review:'<strong>Invictus Victory Elixir</strong> é a bomba da coleção — maior projeção e longevidade absoluta. Criado por Domitille Michalon Bertier, Anne Flipo e Nicolas Beaulieu, abre com cardamomo, lavanda e pimenta negra em explosão doce-especiada. Evolui para incenso + patchouli cremosos, assentando numa base de baunilha + tonka + âmbar que dura o dia inteiro.\n\nLongevidade na roupa: <strong>até 24 horas</strong> segundo múltiplos usuários do Fragrantica. Na pele: 8–10h. Projeção nuclear — 3 jatos preenchem uma sala. É um "compliment magnet" clássico: doce, moderno, irresistível para outono/inverno.\n\n<strong>⚠️ Atenção ao calor:</strong> perfume muito denso e doce para o verão carioca ao ar livre. Reserve para outono/inverno ou ambientes fortemente climatizados.',
+    howToWear:'2–3 jatos são mais que suficientes. Nunca mais que 3. Aplique no peito e um jato atrás do pescoço. Não reaplicar — a longevidade é longa demais para precisar. Use SOLO.',
+    tips:[
+      {icon:'💣',text:'O mais poderoso da coleção: 2 jatos preenchem uma sala. Cuidado com ambientes pequenos.'},
+      {icon:'🌡️',text:'NUNCA no calor ao ar livre. Densidade + dulçor ficam enjoativos acima de 28°C.'},
+      {icon:'🏆',text:'Use SOLO — não precisa e não deve ser combinado com outros. Statement fragrance completo.'},
+      {icon:'👗',text:'Na roupa dura 24h+. Borrifar no casaco para eventos longos é a estratégia ideal.'}
+    ],
+    blends:[
+      {name:'Use Solo',partner:'Nenhum',role:'—',rating:'10',desc:'O Invictus Victory Elixir é tão denso e poderoso que combinar com outro perfume cria confusão olfativa. Use-o sozinho e aproveite ao máximo — ele não precisa de apoio.'}
+    ]
+  },
+  {
+    id:'envoy', name:'Envoy', brand:'In The Box', year:2024,
+    family:'Amadeirado Aromático', inspiration:'Gisada Ambassador Men',
+    color:'#5ba5f5', col:'col-blue',
+    occ:'dia noite trabalho social casual', cli:'quente ameno',
+    longevity:'6–8h pele · 10h+ roupa', sillage:'Moderada a Marcante',
+    concentration:'Deo Parfum',
+    ratings:{frescor:45,dulcor:50,projecao:72,fixacao:75},
+    notes:{ top:['Cardamomo','Maçã','Tangerina','Violeta'], heart:['Manga','Lavanda Inglesa','Pimenta Preta','Patchouli','Peônia'], base:['Âmbar','Baunilha','Madeiras','Musk','Musgo de Carvalho','Vetiver'] },
+    tags:['Versátil','Casual','Social','Dia/Noite'],
+    review:'<strong>Envoy</strong> é o curinga mais versátil e moderno da coleção. Inspirado no Gisada Ambassador Men (descrito como "Sauvage com nota de manga"), abre com tangerina, maçã e cardamomo frescos e aromáticos. Logo surge a manga suculenta e tropical — nota mais característica e divisiva do perfume.\n\nA manga é acompanhada de lavanda inglesa e pimenta preta que adicionam profundidade especiada. A base amadeirada — vetiver, patchouli, musgo de carvalho e baunilha — é rica e duradoura, muito mais complexa do que o Ambassador original sugere.\n\n"Só 4 borrifadas é o suficiente pra ficar com você o dia todo" (usuário do Fragrantica BR). Excelente para o Rio — aguenta o calor melhor que perfumes puramente doces. A nota de manga divide opiniões: quem ama, ama muito.',
+    howToWear:'3–4 jatos nos pulsos, pescoço e peito. A manga é proeminente nas primeiras 2h — depois abre para base amadeirada discreta. Funciona bem no calor, mas sem exagerar: o dulçor da manga amplifica com temperatura alta.',
+    tips:[
+      {icon:'🥭',text:'A nota de manga é divisiva mas única na coleção — se você ama, é um diferencial impagável.'},
+      {icon:'🔄',text:'O mais versátil: trabalho, bar, casual, dia ou noite — use sem cerimônia.'},
+      {icon:'🎯',text:'Boa opção quando quer algo diferente do "básico" sem abrir mão de apelo de massa.'},
+      {icon:'🌊',text:'Funciona razoavelmente no calor — a manga tropical tem sinergia com temperaturas altas.'}
+    ],
+    blends:[
+      {name:'Spiced Mango Commander',partner:'The Real Commander',role:'topo',rating:'9.0',desc:'Cardamomo + canela = especiaria dupla amplificada. Manga + toffee + baunilha = contraste irresistível. Blend de conquista noturna.'},
+      {name:'Aromatic Green Fusion',partner:'Essenza Nobile',role:'topo',rating:'8.5',desc:'Bergamota + manga = cítrico-frutado premium. Gengibre + cardamomo = especiaria fresca. Nicho de dia com projeção marcante.'}
+    ]
+  },
+  {
+    id:'versus', name:'Versus Pour Homme', brand:'In The Box', year:2019,
+    family:'Aromático Fougère', inspiration:'Original',
+    color:'#9ab5f0', col:'col-blue',
+    occ:'dia trabalho casual social', cli:'ameno quente',
+    longevity:'5–7h pele', sillage:'Moderada — Intimista',
+    concentration:'Deo Parfum',
+    ratings:{frescor:55,dulcor:30,projecao:60,fixacao:65},
+    notes:{ top:['Bergamota','Lavanda','Cítricos'], heart:['Gerânio','Patchouli','Notas Florais'], base:['Âmbar','Musk','Madeiras'] },
+    tags:['Casual','Trabalho','Dia','Ameno'],
+    review:'<strong>Versus Pour Homme</strong> é o clássico fougère aromático da coleção — o perfume mais democrático e consistente do arsenal. Abre com bergamota e lavanda limpos e aromáticos, um clássico do gênero masculino. Gerânio no coração adiciona toque floral masculino sutil, patchouli ancora a composição com suave profundidade terrosa.\n\nSegundo avaliações (nota 4.18/5), é apreciado pela consistência e versatilidade. Projeção moderada e intimista — "para ser sentido mais de perto". Excelente para ambiente de trabalho: agradável sem ser intrusivo.\n\nNa coleção atual, é o mais "clássico" e menos polarizante. Não tem a complexidade do Essenza Nobile nem o impacto do Invictus — mas é o que você usa quando quer cheirar bem sem pensar muito, de forma confiável.',
+    howToWear:'3–4 jatos no pescoço e pulsos. Ideal para trabalho, reuniões ou qualquer situação onde quer ser agradável sem chamar atenção. Pode ser reaplicado após 4–5h.',
+    tips:[
+      {icon:'🏢',text:'O mais seguro para o trabalho — não ofende ninguém e é universalmente agradável.'},
+      {icon:'🌸',text:'Melhor nas estações amenas — primavera e outono são o sweet spot.'},
+      {icon:'😌',text:'Use quando não quer pensar muito: confiável, consistente, elegante sem esforço.'},
+      {icon:'🔁',text:'Boa opção rotativa nos dias em que os outros da coleção seriam demais.'}
+    ],
+    blends:[
+      {name:'Clássico Enriquecido',partner:'Essenza Nobile',role:'base',rating:'7.0',desc:'Versus na base + Essenza no topo: o fougère aromático ganha profundidade cítrico-amadeirada. Versão premium do casual de dia.'}
+    ]
+  },
+  {
+    id:'bvlgari', name:'Bvlgari Man Extreme', brand:'Bvlgari', year:2013,
+    family:'Cítrico Aquático Amadeirado', inspiration:'Original — Alberto Morillas',
+    color:'#5dd4e8', col:'col-aqua',
+    occ:'dia esportes casual trabalho', cli:'quente ameno',
+    longevity:'4–7h pele (variável)', sillage:'Moderada',
+    concentration:'Eau de Toilette',
+    ratings:{frescor:90,dulcor:12,projecao:52,fixacao:50},
+    notes:{ top:['Bergamota Siciliana','Toranja Rosa','Seiva de Cacto'], heart:['Frésia Branca','Cardamomo','Âmbar Verde'], base:['Vetiver Haitiano','Patchouli','Benzoin','Labdanum'] },
+    tags:['Dia','Esportes','Verão','Casual'],
+    badge:'ending',
+    review:'<strong>Bvlgari Man Extreme</strong> é um clássico do mestre perfumista Alberto Morillas (2013) — e está acabando na coleção. A nota característica é a <strong>Seiva de Cacto</strong>, completamente única no mercado, que adiciona frescura aquosa e suculenta à bergamota siciliana e toranja rosa.\n\nA abertura é vibrante e energizante — "explosão de cítrico verde e aquático". Após 20–30 min, frésia branca e cardamomo criam coração discreto e elegante. Base de vetiver haitiano e benzoin: seca, amadeirada e levemente oriental — surpreendentemente profunda para um perfume fresco.\n\n<strong>Performance variável:</strong> abertura intensa e evaporativa, drydown mais sutil e duradouro. Em roupas escuras, o desempenho melhora bastante. ⚠️ <strong>Fora de linha</strong> — quando acabar, o Essenza Nobile é o sucessor natural, com ainda mais sofisticação e longevidade.',
+    howToWear:'3–4 jatos generosos — o EDT evapora mais rápido. Frasco próximo da pele (15cm) para melhor aderência. Ótimo pré-academia ou atividades ao ar livre. Reaplique após 3–4h.',
+    tips:[
+      {icon:'🌵',text:'A Seiva de Cacto é única no mercado — nenhum outro perfume da coleção tem essa nota especial.'},
+      {icon:'⚠️',text:'ACABANDO + FORA DE LINHA: o Essenza Nobile já está na coleção como sucessor oficial.'},
+      {icon:'🌊',text:'Melhor cítrico-aquático da linha Bvlgari Man — um clássico subestimado e injustiçado.'},
+      {icon:'🏖️',text:'Perfeito para praia, esportes e qualquer atividade ao ar livre no verão carioca.'}
+    ],
+    blends:[
+      {name:'Citrus Aqua Boost',partner:'Versus Pour Homme',role:'base',rating:'7.0',desc:'Bvlgari no topo + Versus na base: frescor aquático ganha base fougère amadeirada. Casual de dia mais duradouro e encorpado.'}
+    ]
+  }
+];
+
+const blends = [
+  {
+    featured:true, num:'Blend 1 · Favorito', name:'Dark & Stormy', vibe:'Oriental cítrico de luxo — noturno sofisticado', rating:'9.5',
+    b1:'Essenza Nobile', r1:'Base · 2 jatos', b2:'212 VIP Black', r2:'Topo · 1 jato', result:'Oriental especiado iluminado',
+    occ:'Jantar, encontro, noite social', clima:'Noite amena a fria', intensity:'Alta',
+    synergy:'Gengibre + rum criam acorde "dark & stormy" olfativo irresistível. O sândalo do Essenza costura com o couro e âmbar do 212. O 212 VIP perde a abertura pesada e ganha corpo cítrico que o refina completamente.',
+    s1:'2 jatos de Essenza Nobile no pescoço e pulsos. Aguarde 30 seg.', s2:'1 jato de 212 VIP Black por cima do pescoço. Não esfregar.'
+  },
+  {
+    featured:true, num:'Blend 2 · Conquista', name:'Spiced Mango Commander', vibe:'Gourmand frutado especiado — oriental moderno', rating:'9.0',
+    b1:'The Real Commander', r1:'Base · 2 jatos', b2:'Envoy', r2:'Topo · 2 jatos', result:'Gourmand frutado especiado',
+    occ:'Balada, encontro romântico', clima:'Noite fresca a amena', intensity:'Muito alta',
+    synergy:'Cardamomo do Envoy + canela do Commander = dupla especiada que se amplifica mutuamente. A manga frutada do Envoy contrasta de forma irresistível com o toffee e baunilha quente do Commander. Patchouli + âmbar criam ancoragem longa e marcante.',
+    s1:'2 jatos de The Real Commander no peito e pulsos. Aguarde 45 seg.', s2:'2 jatos de Envoy no pescoço e atrás das orelhas.'
+  },
+  {
+    featured:false, num:'Blend 3 · Dia Premium', name:'Aromatic Green Fusion', vibe:'Cítrico-frutado amadeirado — moderno e versátil', rating:'8.5',
+    b1:'Essenza Nobile', r1:'Base · 2 jatos', b2:'Envoy', r2:'Topo · 2 jatos', result:'Cítrico frutado amadeirado',
+    occ:'Trabalho, almoço, casual', clima:'Qualquer — melhor no calor', intensity:'Média',
+    synergy:'Gengibre + cardamomo = especiaria fresca dupla sem pesar. Bergamota + manga = cítrico-frutado extremamente vibrante. Sândalo + patchouli + vetiver formam base amadeirada terrosa elegante. O resultado soa como fragrância nicho de R$800+.',
+    s1:'2 jatos de Essenza Nobile nos pulsos e peito. Aguarde 20 seg.', s2:'2 jatos de Envoy no pescoço. Deixar secar naturalmente.'
+  },
+  {
+    featured:false, num:'Blend 4 · Earl Grey Sombrio', name:'Citrus Noir', vibe:'Cítrico-gourmand inusitado — transição dia/noite', rating:'8.5',
+    b1:'Essenza Nobile', r1:'Base · 2 jatos', b2:'The Real Commander', r2:'Topo · 1 jato', result:'Cítrico-gourmand especiado',
+    occ:'Social, happy hour, encontro', clima:'Noite amena, outono', intensity:'Média-alta',
+    synergy:'Bergamota + toffee + fava tonka = Earl Grey caramelizado, elegante e inusitado. Gengibre + canela criam especiaria quente que aquece a abertura cítrica. O vetiver ancora e impede que fique doce demais.',
+    s1:'2 jatos de Essenza Nobile nos pulsos e pescoço. Aguarde 30 seg.', s2:'1 jato de The Real Commander no peito. Não exagerar — ele é denso.'
+  },
+  {
+    featured:false, num:'Blend 5 · Bomba Nuclear', name:'Velvet Destruction', vibe:'Gourmand oriental extremo — use com responsabilidade', rating:'8.0',
+    b1:'212 VIP Black', r1:'Base · 1 jato', b2:'The Real Commander', r2:'Topo · 1 jato', result:'Gourmand oriental explosivo',
+    occ:'Noite fria, conquista intensa', clima:'Frio — NUNCA no calor', intensity:'Extrema — 1+1 jato',
+    synergy:'Rum + toffee + baunilha + tonka + couro = camadas de doce e sombra hipnóticas. A lavanda do Commander equilibra o que seria pesado demais. Preenche uma sala inteira. Máximo 1 jato de cada, sem exceção.',
+    s1:'1 jato de 212 VIP Black no peito. Aguarde 1 minuto completo.', s2:'1 jato de The Real Commander no pescoço. Não reaplicar.'
+  }
+];
+
+const mapData = [
+  {name:'Turim', color:'#7ed45c', x:8, y:40, fam:'Aromático'},
+  {name:'Essenza Nobile', color:'#5dcaa5', x:35, y:55, fam:'Cítrico Aromático'},
+  {name:'The Real Commander', color:'#a89af5', x:78, y:78, fam:'Âmbar Fougère'},
+  {name:'212 VIP Black', color:'#c9a96e', x:88, y:88, fam:'Âmbar Oriental'},
+  {name:'Invictus V. Elixir', color:'#f08080', x:85, y:94, fam:'Oriental Amadeirado'},
+  {name:'Envoy', color:'#5ba5f5', x:52, y:68, fam:'Amadeirado Aromático'},
+  {name:'Versus PH', color:'#9ab5f0', x:30, y:58, fam:'Aromático Fougère'},
+  {name:'Bvlgari Extreme', color:'#5dd4e8', x:10, y:45, fam:'Cítrico Aquático'},
+];
+
+function buildCard(p){
+  const pyr = (label,notes,cls) =>
+    `<div class="pyramid-label">${label}</div><div class="pyramid-tier">${notes.map(n=>`<span class="note-tag ${cls}">${n}</span>`).join('')}</div>`;
+  const barLbls = {frescor:'Frescor',dulcor:'Dulçor',projecao:'Projeção',fixacao:'Fixação'};
+  const bars = Object.entries(p.ratings).map(([k,v])=>
+    `<div class="bar-row"><span class="bar-lbl">${barLbls[k]}</span><div class="bar-track"><div class="bar-fill" style="width:${v}%"></div></div></div>`).join('');
+  const badge = p.badge==='ending' ? `<span class="pcard-badge badge-ending">Acabando · fora de linha</span><br>` : '';
+  return `<div class="pcard ${p.col}" data-occ="${p.occ}" data-cli="${p.cli}" onclick="openModal('${p.id}')">
+    <div class="pcard-top"><span class="pcard-brand">${p.brand}</span><span class="pcard-year">${p.year}</span></div>
+    <div class="pcard-name">${p.name}</div>
+    <div class="pcard-family">${p.family}</div>${badge}
+    <div>${pyr('Topo',p.notes.top,'top-note')}${pyr('Coração',p.notes.heart,'heart-note')}${pyr('Base',p.notes.base,'base-note')}</div>
+    <hr class="divider"><div class="bars">${bars}</div><hr class="divider">
+    <div class="tags-row">${p.tags.map(t=>`<span class="occ-tag">${t}</span>`).join('')}</div>
+    <span class="pcard-tap-hint">Clique para detalhes →</span>
+  </div>`;
+}
+document.getElementById('cards-grid').innerHTML = perfumes.map(buildCard).join('');
+
+document.getElementById('layer-grid').innerHTML = blends.map(b=>`
+  <div class="lcard${b.featured?' featured':''}">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <div class="lcard-eyebrow">${b.num}</div><span class="rating-badge">${b.rating} / 10</span>
+    </div>
+    <div class="lcard-name">${b.name}</div><div class="lcard-vibe">${b.vibe}</div>
+    <div class="formula">
+      <div class="formula-frag"><span class="formula-frag-name">${b.b1}</span><span class="formula-frag-role">${b.r1}</span></div>
+      <span class="formula-plus">+</span>
+      <div class="formula-frag"><span class="formula-frag-name">${b.b2}</span><span class="formula-frag-role">${b.r2}</span></div>
+      <span class="formula-arrow">→</span><span class="formula-result">${b.result}</span>
+    </div>
+    <div class="lcard-details">
+      <div class="ldet"><div class="ldet-lbl">Ocasião</div><div class="ldet-val">${b.occ}</div></div>
+      <div class="ldet"><div class="ldet-lbl">Clima</div><div class="ldet-val">${b.clima}</div></div>
+      <div class="ldet"><div class="ldet-lbl">Intensidade</div><div class="ldet-val">${b.intensity}</div></div>
+    </div>
+    <div class="synergy-box">${b.synergy}</div>
+    <div class="steps">
+      <div class="step-row"><span class="step-num step-1">1</span><span class="step-text">${b.s1}</span></div>
+      <div class="step-row"><span class="step-num step-2">2</span><span class="step-text">${b.s2}</span></div>
+    </div>
+  </div>`).join('');
+
+let activeOcc='all', activeCli='all';
+document.querySelectorAll('.chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    const f=chip.dataset.filter, v=chip.dataset.val;
+    if(f==='occ'){activeOcc=v; document.querySelectorAll('[data-filter="occ"]').forEach(c=>c.classList.remove('active'));}
+    else{activeCli=v; document.querySelectorAll('[data-filter="cli"]').forEach(c=>c.classList.remove('active'));}
+    chip.classList.add('active');
+    document.querySelectorAll('.pcard').forEach(card=>{
+      const o=card.dataset.occ||'', c=card.dataset.cli||'';
+      card.classList.toggle('hidden',!((activeOcc==='all'||o.includes(activeOcc))&&(activeCli==='all'||c.includes(activeCli))));
+    });
+  });
+});
+
+function goTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['colecao','mapa','layering'][i]===id));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='tab-'+id));
+  if(id==='mapa') renderMap();
+}
+
+let mapRendered=false;
+function renderMap(){
+  if(mapRendered)return; mapRendered=true;
+  const scatter=document.getElementById('map-scatter'), legend=document.getElementById('legend-items');
+  const W=scatter.offsetWidth-64, H=scatter.offsetHeight-64;
+  mapData.forEach(p=>{
+    const wrap=document.createElement('div'); wrap.className='map-dot-wrap';
+    wrap.style.left=(32+(p.x/100)*W)+'px'; wrap.style.top=(32+((100-p.y)/100)*H)+'px';
+    const dot=document.createElement('div'); dot.className='map-dot';
+    dot.style.background=p.color; dot.style.boxShadow=`0 0 0 3px ${p.color}22`;
+    const lbl=document.createElement('span'); lbl.className='map-dot-label'; lbl.textContent=p.name;
+    wrap.appendChild(dot); wrap.appendChild(lbl); scatter.appendChild(wrap);
+    legend.innerHTML+=`<div class="legend-item">
+      <div class="legend-dot" style="background:${p.color}"></div>
+      <div style="flex:1"><div class="legend-name">${p.name}</div><div class="legend-fam">${p.fam}</div></div>
+      <div class="legend-coords">${p.x>50?'Quente':'Fresco'} · ${p.y>65?'Intenso':'Leve'}</div>
+    </div>`;
+  });
+}
+
+function openModal(id){
+  const p=perfumes.find(x=>x.id===id); if(!p) return;
+  document.getElementById('modal-accent-line').style.background=`linear-gradient(90deg,${p.color},transparent)`;
+  document.getElementById('m-brand').textContent=p.brand;
+  document.getElementById('m-year').textContent=p.year;
+  document.getElementById('m-name').textContent=p.name;
+  document.getElementById('m-family').textContent=`${p.family} · Insp: ${p.inspiration}`;
+  document.getElementById('m-stats').innerHTML=`
+    <div class="mstat"><span class="mstat-lbl">Concentração</span><span class="mstat-val" style="font-size:13px">${p.concentration}</span></div>
+    <div class="mstat"><span class="mstat-lbl">Fixação</span><span class="mstat-val" style="font-size:13px;color:${p.color}">${p.longevity}</span></div>
+    <div class="mstat"><span class="mstat-lbl">Sillage</span><span class="mstat-val" style="font-size:13px;color:${p.color}">${p.sillage}</span></div>`;
+  const bl={frescor:'Frescor',dulcor:'Dulçor',projecao:'Projeção',fixacao:'Fixação'};
+  const barsHtml=Object.entries(p.ratings).map(([k,v])=>`
+    <div class="mbar-row"><span class="mbar-lbl">${bl[k]}</span>
+    <div class="mbar-track"><div class="mbar-fill" style="width:${v}%;background:${p.color}"></div></div>
+    <span class="mbar-val">${v}%</span></div>`).join('');
+  const pyrHtml=`<div class="mpyramid">
+    <div class="mpyr-row"><span class="mpyr-lbl">Topo</span>${p.notes.top.map(n=>`<span class="mpyr-note">${n}</span>`).join('')}</div>
+    <div class="mpyr-row"><span class="mpyr-lbl">Coração</span>${p.notes.heart.map(n=>`<span class="mpyr-note">${n}</span>`).join('')}</div>
+    <div class="mpyr-row"><span class="mpyr-lbl">Base</span>${p.notes.base.map(n=>`<span class="mpyr-note">${n}</span>`).join('')}</div>
+  </div>`;
+  const tipsHtml=`<div class="tip-list">${p.tips.map(t=>`
+    <div class="tip-item"><div class="tip-icon">${t.icon}</div><div class="tip-text">${t.text}</div></div>`).join('')}</div>`;
+  const blendsHtml=`<div class="modal-blends">${p.blends.map(b=>`
+    <div class="mblend">
+      <div class="mblend-top"><span class="mblend-name">${b.name}</span><span class="mblend-rating">${b.rating}/10</span></div>
+      <div class="mblend-formula">+ ${b.partner} <span style="color:var(--muted);font-style:normal">(${b.role})</span></div>
+      <div class="mblend-desc">${b.desc}</div>
+    </div>`).join('')}</div>`;
+  document.getElementById('modal-body').innerHTML=`
+    <div class="modal-grid">
+      <div>
+        <div class="modal-section"><div class="msec-title">Pirâmide Olfativa</div>${pyrHtml}</div>
+        <div class="modal-section"><div class="msec-title">Performance</div><div class="modal-bars">${barsHtml}</div></div>
+      </div>
+      <div><div class="modal-section"><div class="msec-title">Review do Especialista</div><div class="msec-text">${p.review.replace(/\n/g,'<br><br>')}</div></div></div>
+    </div>
+    <div class="modal-grid">
+      <div>
+        <div class="modal-section"><div class="msec-title">Como Usar</div><div class="msec-text">${p.howToWear}</div></div>
+        <div class="modal-section"><div class="msec-title">Dicas Práticas</div>${tipsHtml}</div>
+      </div>
+      <div>
+        <div class="modal-section"><div class="msec-title">Blends com Esta Fragrância</div>${blendsHtml}</div>
+        <div class="modal-section"><div class="msec-title">Ocasiões Ideais</div>
+          <div class="occ-grid">${p.tags.map(t=>`<span class="occ-pill">${t}</span>`).join('')}</div>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(e){ if(e.target===document.getElementById('modal-overlay')) closeModalDirect(); }
+function closeModalDirect(){ document.getElementById('modal-overlay').classList.remove('open'); document.body.style.overflow=''; }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModalDirect(); });
+</script>
+</body>
+</html>
